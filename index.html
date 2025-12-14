@@ -1,0 +1,241 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<title>تعلم الجغرافيا</title>
+<style>
+body {
+  font-family: Cairo, sans-serif;
+  background: linear-gradient(#eafff2,#ffffff);
+  margin: 0;
+}
+#app {
+  max-width: 900px;
+  margin: auto;
+  padding: 20px;
+}
+.card {
+  background: #fff;
+  border-radius: 16px;
+  padding: 20px;
+  margin-top: 20px;
+  box-shadow: 0 4px 10px rgba(0,0,0,.1);
+}
+h1,h2,h3 { text-align: center; }
+button {
+  width: 100%;
+  padding: 14px;
+  margin-top: 10px;
+  border: none;
+  border-radius: 12px;
+  background: #2ecc71;
+  color: #fff;
+  font-size: 16px;
+  cursor: pointer;
+}
+button.secondary { background: #3498db; }
+button.locked {
+  background: #aaa;
+  cursor: not-allowed;
+}
+.stats {
+  display: flex;
+  justify-content: space-between;
+  font-weight: bold;
+}
+.success {
+  text-align: center;
+  color: green;
+  font-size: 20px;
+}
+.retry {
+  text-align: center;
+  color: red;
+  font-size: 18px;
+}
+</style>
+</head>
+
+<body>
+
+<div id="app">
+
+  <!-- MENU -->
+  <div id="menu" class="card">
+    <h1>🌍 تعلم الجغرافيا</h1>
+    <p>اختبر معلوماتك عن قارة أفريقيا والنيل من خلال أسئلة ممتعة 🎮</p>
+
+    <h3>📘 الدروس</h3>
+    <button onclick="startLesson(1)">▶️ الدرس الأول: قارة أفريقيا</button>
+    <button id="lesson2Btn" class="locked">🔒 الدرس الثاني: مظاهر قارة أفريقيا</button>
+    <button id="lesson3Btn" class="locked">🔒 الدرس الثالث: نهر النيل</button>
+  </div>
+
+  <!-- GAME -->
+  <div id="game" class="card" style="display:none">
+    <div class="stats">
+      <span id="points">⭐ 0</span>
+      <span id="qCounter"></span>
+    </div>
+
+    <div id="gameContent"></div>
+
+    <button class="secondary" onclick="backToMenu()">🔙 القائمة الرئيسية</button>
+  </div>
+
+</div>
+
+<script>
+// =================== STATE ===================
+let points = 0;
+let lesson = 1;
+let questionIndex = 0;
+
+const menu = document.getElementById("menu");
+const game = document.getElementById("game");
+const gameContent = document.getElementById("gameContent");
+const pointsEl = document.getElementById("points");
+const qCounter = document.getElementById("qCounter");
+
+// =================== DATA ===================
+const lessons = {
+  1: [
+    { q: "كم عدد الدول في قارة أفريقيا؟", options: ["54", "42", "60"], correct: 0 },
+    { q: "أكبر دولة في أفريقيا من حيث المساحة؟", options: ["الجزائر", "مصر", "نيجيريا"], correct: 0 },
+    { q: "صح أم خطأ: أفريقيا هي ثاني أكبر قارة بعد آسيا.", options: ["صح", "خطأ"], correct: 0 },
+    { q: "أي من هذه الدول ليست في أفريقيا؟", options: ["البرازيل", "مصر", "كينيا"], correct: 0 },
+    { q: "اكمل: عاصمة مصر هي ____.", options: ["القاهرة", "الجزائر", "نيامي"], correct: 0 },
+    { q: "أكثر لغة مستخدمة في أفريقيا؟", options: ["الإنجليزية", "الفرنسية", "العربية"], correct: 2 },
+    { q: "أطول نهر في أفريقيا؟", options: ["النيل", "الكونغو", "الزمبيزي"], correct: 0 },
+    { q: "أعلى جبل في أفريقيا؟", options: ["كينيا", "كيلمنجارو", "روينزوري"], correct: 1 },
+    { q: "صح أم خطأ: الصحراء الكبرى تقع في أفريقيا.", options: ["صح", "خطأ"], correct: 0 },
+    { q: "أكثر الموارد الطبيعية في أفريقيا؟", options: ["الذهب والماس", "النفط", "الفحم"], correct: 0 }
+  ],
+  2: [
+    { q: "أهم مظاهر الطبيعة في أفريقيا هي:", options: ["الصحارى والجبال", "الأنهار فقط", "الغابات فقط"], correct: 0 },
+    { q: "اكمل: أكبر صحراء في أفريقيا هي ____.", options: ["الصحراء الكبرى", "صحراء كالاهاري", "صحراء نوبيا"], correct: 0 },
+    { q: "صح أم خطأ: غابات أفريقيا مطيرة.", options: ["صح", "خطأ"], correct: 0 },
+    { q: "أكبر هضبة في أفريقيا:", options: ["الهضبة الإثيوبية", "هضبة كالاهاري", "هضبة النيجر"], correct: 0 },
+    { q: "الأنهار الرئيسية في أفريقيا:", options: ["النيل، الكونغو، النيجر", "الأمازون، الميسيسيبي", "التيمز، الدانوب"], correct: 0 },
+    { q: "صح أم خطأ: السافانا هي نوع من الغابات.", options: ["صح", "خطأ"], correct: 1 },
+    { q: "اكمل: أعلى جبل في أفريقيا هو جبل ____.", options: ["كينيا", "كيلمنجارو", "روينزوري"], correct: 1 },
+    { q: "أهم موارد أفريقيا الطبيعية:", options: ["المعادن والنفط", "الثلج والجليد", "الخشب فقط"], correct: 0 },
+    { q: "صح أم خطأ: بعض الأنهار الأفريقية تصب في المحيط الأطلسي.", options: ["صح", "خطأ"], correct: 0 },
+    { q: "أشهر البحيرات في أفريقيا:", options: ["فيكتوريا وتانجانيقا", "ميشيغان، سوبيريور", "بايكال، تانا"], correct: 0 }
+  ],
+  3: [
+    { q: "أين ينبع نهر النيل؟", options: ["أوغندا/إثيوبيا", "مصر", "جنوب أفريقيا"], correct: 0 },
+    { q: "اكمل: أطول نهر في العالم هو ____.", options: ["النيل", "الأمازون", "الكونغو"], correct: 0 },
+    { q: "صح أم خطأ: نهر النيل يمر في 11 دولة.", options: ["صح", "خطأ"], correct: 0 },
+    { q: "أهم استعمالات نهر النيل:", options: ["الري والشرب والكهرباء", "التنزه فقط", "الصيد فقط"], correct: 0 },
+    { q: "نهر النيل يصب في ____.", options: ["البحر المتوسط", "المحيط الأطلسي", "البحر الأحمر"], correct: 0 },
+    { q: "اكمل: أطول فرع للنيل هو ____.", options: ["النيل الأبيض", "النيل الأزرق", "النيل الأحمر"], correct: 1 },
+    { q: "صح أم خطأ: سد النهضة يقع على النيل الأزرق.", options: ["صح", "خطأ"], correct: 0 },
+    { q: "من أهم المدن على النيل:", options: ["القاهرة، الخرطوم، جوبا", "الخرطوم فقط", "أديس أبابا فقط"], correct: 0 },
+    { q: "صح أم خطأ: نهر النيل يتدفق شمالاً.", options: ["صح", "خطأ"], correct: 0 },
+    { q: "اكمل: نهر النيل يمر عبر ____.", options: ["إثيوبيا والسودان ومصر", "ليبيا وتونس", "الجزائر والمغرب"], correct: 0 }
+  ]
+};
+
+// =================== FUNCTIONS ===================
+function startLesson(n){
+  lesson = n;
+  questionIndex = 0;
+  points = 0;
+  updateStats();
+
+  menu.style.display = "none";
+  game.style.display = "block";
+
+  loadQuestion();
+}
+
+function loadQuestion(){
+  const qs = lessons[lesson];
+
+  if(questionIndex >= qs.length){
+    finishLesson();
+    return;
+  }
+
+  const q = qs[questionIndex];
+  qCounter.innerText = `سؤال ${questionIndex + 1} / ${qs.length}`;
+
+  gameContent.innerHTML = `
+    <h2>${q.q}</h2>
+    ${q.options.map((opt,i)=>
+      `<button onclick="answer(${i})">${opt}</button>`
+    ).join("")}
+  `;
+}
+
+function answer(i){
+  const q = lessons[lesson][questionIndex];
+  if(i === q.correct){
+    points += 10;
+  }
+  questionIndex++;
+  updateStats();
+  loadQuestion();
+}
+
+function updateStats(){
+  pointsEl.innerText = `⭐ ${points}`;
+}
+
+function finishLesson(){
+  const maxPoints = lessons[lesson].length * 10;
+  if(points < maxPoints){
+    gameContent.innerHTML = `
+      <div class="retry">
+        ⚠️ لم تحقق كل النقاط!<br>
+        نقاطك: ⭐ ${points}<br>
+        حاول مرة أخرى لتحصل على جميع النقاط.
+      </div>
+      <button onclick="retryLesson()">🔄 إعادة المحاولة</button>
+    `;
+  } else {
+    let message = "";
+    if(lesson === 1) message = "🎉 ممتاز! لقد أتقنت أساسيات قارة أفريقيا!";
+    else if(lesson === 2) message = "🎉 رائع! أنت تعرف مظاهر قارة أفريقيا جيدًا!";
+    else if(lesson === 3) message = "🎉 تهانينا! لقد أنهيت درس نهر النيل بنجاح!";
+
+    gameContent.innerHTML = `
+      <div class="success">
+        ${message}<br>
+        مجموع النقاط: ⭐ ${points}<br>
+        استعد للدرس التالي!
+      </div>
+    `;
+
+    // فتح الدروس التالية
+    if(lesson === 1){
+      const btn2 = document.getElementById("lesson2Btn");
+      btn2.classList.remove("locked");
+      btn2.innerText = "▶️ الدرس الثاني: مظاهر قارة أفريقيا";
+      btn2.onclick = ()=>startLesson(2);
+    }
+    if(lesson === 2){
+      const btn3 = document.getElementById("lesson3Btn");
+      btn3.classList.remove("locked");
+      btn3.innerText = "▶️ الدرس الثالث: نهر النيل";
+      btn3.onclick = ()=>startLesson(3);
+    }
+  }
+}
+
+function retryLesson(){
+  questionIndex = 0;
+  points = 0;
+  updateStats();
+  loadQuestion();
+}
+
+function backToMenu(){
+  game.style.display = "none";
+  menu.style.display = "block";
+}
+</script>
+
+</body>
+</html>
